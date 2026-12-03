@@ -1,6 +1,6 @@
 // @id = ch.banana.uni.app.invoicesfrommemberfee.test
 // @api = 1.0
-// @pubdate = 2024.08.23
+// @pubdate = 2026-12-03
 // @publisher = Banana.ch SA
 // @description = [Test] Create invoice transactions, from account
 // @task = app.command
@@ -45,7 +45,7 @@ TestCreateInvoiceTransactions.prototype.testImport = function() {
 
     let parentLogger = this.testLogger;    
 
-    this.testLogger = parentLogger.newLogger(Banana.IO.fileCompleteBaseName(this.fileAC2));
+    this.testLogger = parentLogger.newLogger(Banana.IO.fileCompleteBaseName(fileAC2));
     
     if (banDoc) {
         var isTest = {};
