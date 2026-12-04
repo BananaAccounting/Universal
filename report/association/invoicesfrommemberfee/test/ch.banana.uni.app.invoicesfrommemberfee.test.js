@@ -53,8 +53,20 @@ TestCreateInvoiceTransactions.prototype.testImport = function() {
         isTest.useLastSettings = true;
 
         let docChangeObj = exec(banDoc, isTest);
-        var reportName = "FILENAME: " + this.fileAC2;
 
+        //set test date
+        if (docChangeObj && docChangeObj.data) {
+            for (let dataUnit of docChangeObj.data.document.dataUnits) {
+                for (let rowList of dataUnit.data.rowLists) {
+                    for (let row of rowList.rows) {
+                        if (row.fields && row.fields.Date)
+                            row.fields.Date = "2026-12-03";
+                    }
+                }
+            }
+        }
+
+        var reportName = "FILENAME: " + this.fileAC2;
         this.testLogger.addJson(reportName, JSON.stringify(docChangeObj));
     } else {
         this.testLogger.addFatalError("File not found: " + fileAC2);
