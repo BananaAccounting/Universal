@@ -34,8 +34,9 @@ function exec(inData) {
 }
 
 /**
- * Questa classe gestisce la logica ed i metodi per la correzione degli esercizi.
- * @param {*} banDocument 
+ * Converts a CiviCRM CSV export into the Banana "transactions.simple" format.
+ * @param {*} banDocument the accounting file the transactions are imported into
+ * @param {boolean} isTest true when called from the test case: skips the license check
  */
 
 var ImportCSV = class ImportCSV {
@@ -47,9 +48,10 @@ var ImportCSV = class ImportCSV {
   // Main
   result(inData) {
 
-     if (!verifyBananaAdvancedVersion() && !this.isTest) {
-    return "@Cancel";
-   }
+    // isTest is checked first: in test mode the license check is not executed at all
+    if (!this.isTest && !verifyBananaAdvancedVersion()) {
+      return "@Cancel";
+    }
 
     //1. Function call to define the conversion parameters
     var convertionParam = this.defineConversionParam();
@@ -70,11 +72,6 @@ var ImportCSV = class ImportCSV {
     //6. convert to banana format
     //column that start with "_" are not converted
     var text = this.convertToBananaFormat(intermediaryData);
-
-    if (this.isTest) {
-        // In test mode we return the intermediary data as JSON
-        return text;
-    }
 
     return text;
 
@@ -100,10 +97,6 @@ getConversionParamUser(conversionParam) {
     return conversionParam;
 }
 
-/**
- * DO NOT CHANGE THE FOLLOWING CODE
- */
-
 //The purpose of this function is to let the users define the columns row to be converded
 rowConverterUser(conversionParam, inputRow, convertedRow) {
 
@@ -122,6 +115,10 @@ rowConverterUser(conversionParam, inputRow, convertedRow) {
     // convertedRow["ContraAccount"] = inputRow["Kategorie"];
     //convertedRow["Account"] = inputRow["Art"];
 }
+
+/**
+ * DO NOT CHANGE THE FOLLOWING CODE
+ */
 
 //The purpose of this function is to define the parameters for the conversion of the CSV file
 defineConversionParam() {
@@ -229,7 +226,7 @@ postProcessIntermediaryData(intermediaryData) {
 
 
         if (convertedData["Account"]) {
-            if (accounts.indexOf(convertedData["Account"]) > -1)
+            if (accounts.hasOwnProperty(convertedData["Account"]))
                 convertedData["Account"] = accounts[convertedData["Account"]];
         }
 
