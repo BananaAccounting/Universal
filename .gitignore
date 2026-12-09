@@ -7,3 +7,5 @@
 *.user
 ~$*
 **/.vscode/
+**/build-*/
+.qtCreator/
