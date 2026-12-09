@@ -4,7 +4,7 @@ All notable changes to the [Accounting Automatic Corrections](https://www.banana
 
 ## 2026-12-09
 - Updated transactions in the testcases.
-- Tests: ~2 minutes.
+- Tests: ~2 minutes to run.
 
 ## 2026-01-14
 - Added an option to calculate amount errors only when both debit and credit accounts are correct.
