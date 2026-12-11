@@ -16,7 +16,7 @@
 
 // @id = ch.banana.uni.import.sumup.test
 // @api = 1.0
-// @pubdate = 2026-04-03
+// @pubdate = 2026-12-11
 // @publisher = Banana.ch SA
 // @description = <TEST ch.banana.uni.import.sumup.test>
 // @task = app.command
@@ -50,6 +50,7 @@ TestImportSumupTrans.prototype.initTestCase = function () {
    this.fileNameList.push("file:script/../test/testcases/csv_example_format1_20260324.csv");
    this.fileNameList.push("file:script/../test/testcases/csv_example_format2_de_20260915.csv");
    this.fileNameList.push("file:script/../test/testcases/csv_example_format2_it_20261031.csv");
+   this.fileNameList.push("file:script/../test/testcases/csv_example_format4_de_20261210.csv");
 }
 
 // This method will be called at the end of the test case
@@ -140,6 +141,9 @@ function getUserParam_DoubleEntry(index) {
       case 2:
          params.dateFormat = "yyyy-mm-dd";
          break;
+      case 8:
+         params.dateFormat = "yyyy-mm-dd";
+         break;
    }
 
    params.bankAccount = "1020";
@@ -162,6 +166,9 @@ function getUserParam_IncomeExpenses(index) {
          params.dateFormat = "dd/mm/yy";
          break;
       case 2:
+         params.dateFormat = "yyyy-mm-dd";
+         break;
+      case 8:
          params.dateFormat = "yyyy-mm-dd";
          break;
    }

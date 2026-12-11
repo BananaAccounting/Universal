@@ -14,7 +14,7 @@
 
 // @id = ch.banana.uni.import.sumup
 // @api = 1.0
-// @pubdate = 2026-11-11
+// @pubdate = 2026-12-11
 // @publisher = Banana.ch SA
 // @description = SumUp - Import movements .csv (Banana+ Advanced)
 // @description.it = SumUp - Importa movimenti .csv (Banana+ Advanced)
@@ -120,6 +120,13 @@ function processSumUpTransactions(inData, userParam = {}, banDoc = {}) {
     if (sumUpFormat3.match(transactionsData)) {
         return sumUpFormat3.processTransactions(transactionsData);
     }
+
+   // Format4
+   let sumUpFormat4 = new SumupFormat4(banDoc, userParam);
+   transactionsData = sumUpFormat4.getFormattedData(csvData, convertionParam);
+   if (sumUpFormat4.match(transactionsData)) {
+      return sumUpFormat4.processTransactions(transactionsData);
+   }
 }
 
 /**
@@ -1090,7 +1097,7 @@ var SumupFormat3 = class SumupFormat3 extends SumupFormat2 {
    }
 
    /**
-    * Sovrascrive getControlTerms di SumupFormat2
+    * Sovrascrive getControlTerms di SumupFormat2 per aggiungere l'italiano.
     */
    getControlTerms() {
       switch (this.csvLanguage) {
@@ -1205,6 +1212,239 @@ var SumupFormat3 = class SumupFormat3 extends SumupFormat2 {
         return terms;
    }
 }
+/**
+ * SumUp Format 4
+ * Export SumUp (December 2026), separator ";", header:
+ * Konto;Zeitstempel;Richtung;Referenz;Transaktionsart;Status;Kartensystem;Letzte 4 Ziffern der Karte;
+ * Kartentyp;Zahlungsmethode;Eingabemodus;Autorisierungscode;Beschreibung;Währung;Betrag;Gebührenbetrag;Auszahlungs-ID
+ *
+ * Data example:
+ * user@test.ch;2026-11-06 10:19:21;CREDIT;T1237CCFABC;Zahlung;Erfolgreich;VISA;0000;DEBIT;POS;CONTACTLESS;123456;1 x Getränk 4.50;CHF;4.50;0.07;PAYOUT 123456
+ * user@test.ch;2026-11-06 10:25:02;CREDIT;T1237CCFABD;Zahlung;Erfolgreich;;;;CASH;;;1 x Snack 2.50;CHF;2.50;0.00;
+ *
+ * Differences from Format 3:
+ * - there are no more payout rows ("Auszahlung"/"Gezahlt"): each row is a single payment;
+ * - "Transaktionscode", "Auszahlungsbetrag" and "Auszahlungsdatum" no longer exist;
+ * - "Referenz" is the transaction identifier; "Richtung" and "Währung" are new.
+ *
+ * Booking rules:
+ * - POS/ECOM payment, successful, with "Auszahlungs-ID": paid out to the bank, booked as in Format 2/3
+ *   (gross amount, bank payout = Betrag - Gebührenbetrag, fee); Auszahlungs-ID in the notes;
+ * - POS/ECOM payment without "Auszahlungs-ID": not yet paid out, ignored;
+ * - CASH payment, successful: cash receipt (no fee, no payout);
+ * - failed/canceled rows: ignored.
+ * The payout date is not available: DateValue is left empty. "Währung" and "Konto" are ignored.
+ */
+var SumupFormat4 = class SumupFormat4 extends SumupFormat2 {
+   constructor(banDocument, userParam) {
+      super(banDocument, userParam);
+   }
+
+   getFormattedData(csvData, convertionParam) {
+      var columns = getHeaderData(csvData, convertionParam); //array
+      var rows = getRowData(csvData, convertionParam); //array of array
+      let form = [];
+      let convertedColumns = [];
+
+      convertedColumns = this.convertHeaderDe(columns);
+      if (convertedColumns.length > 0) {
+         loadForm(form, convertedColumns, rows);
+         return form;
+      }
+
+      return [];
+   }
+
+   convertHeaderDe(columns) {
+      let convertedColumns = [];
+
+      for (var i = 0; i < columns.length; i++) {
+         switch (columns[i]) {
+            case "Konto":
+               convertedColumns[i] = "Account";
+               break;
+            case "Zeitstempel":
+               convertedColumns[i] = "Transaction Date";
+               break;
+            case "Richtung":
+               convertedColumns[i] = "Direction";
+               break;
+            case "Referenz":
+               convertedColumns[i] = "Transaction Id";
+               break;
+            case "Transaktionsart":
+               convertedColumns[i] = "Payment type";
+               break;
+            case "Status":
+               convertedColumns[i] = "Status";
+               break;
+            case "Kartensystem":
+               convertedColumns[i] = "Card brand";
+               break;
+            case "Letzte 4 Ziffern der Karte":
+               convertedColumns[i] = "Last 4 digits";
+               break;
+            case "Kartentyp":
+               convertedColumns[i] = "Card type";
+               break;
+            case "Zahlungsmethode":
+               convertedColumns[i] = "Payment method";
+               break;
+            case "Eingabemodus":
+               convertedColumns[i] = "Entry mode";
+               break;
+            case "Autorisierungscode":
+               convertedColumns[i] = "Authorization code";
+               break;
+            case "Beschreibung":
+               convertedColumns[i] = "Description";
+               break;
+            case "Währung":
+               convertedColumns[i] = "Currency";
+               break;
+            case "Betrag":
+               convertedColumns[i] = "Amount incl. VAT";
+               break;
+            case "Gebührenbetrag":
+               convertedColumns[i] = "Fee";
+               break;
+            case "Auszahlungs-ID":
+               convertedColumns[i] = "Payout ID";
+               break;
+            default:
+               convertedColumns[i] = columns[i]; // Keeps the original value if not in the list
+               break;
+         }
+      }
+
+      if (convertedColumns.indexOf("Transaction Date") < 0
+         || convertedColumns.indexOf("Direction") < 0
+         || convertedColumns.indexOf("Transaction Id") < 0
+         || convertedColumns.indexOf("Payment type") < 0
+         || convertedColumns.indexOf("Payment method") < 0
+         || convertedColumns.indexOf("Description") < 0
+         || convertedColumns.indexOf("Amount incl. VAT") < 0
+         || convertedColumns.indexOf("Fee") < 0
+         || convertedColumns.indexOf("Payout ID") < 0) {
+         return [];
+      }
+
+      this.csvLanguage = "de";
+      return convertedColumns;
+   }
+
+   getControlTerms() {
+      switch (this.csvLanguage) {
+         case "de":
+            return this.getControlTermsDE();
+         default:
+            Banana.console.debug("*.csv headers language not recognized.");
+            return {};
+      }
+   }
+
+   getControlTermsDE() {
+      let terms = {};
+      terms.paymentStatusFailed = "Fehlgeschlagen";
+      terms.paymentStatusCanceled = "Abgebrochen"; // not present in the sample
+      terms.paymentStatusSuccessful = "Erfolgreich";
+      terms.paymentMethodPos = "POS";
+      terms.paymentMethodCash = "CASH";
+      terms.paymentMethodEcom = "ECOM"; // not present in the sample
+      terms.paymentTypeTransaction = "Zahlung";
+      terms.directionCredit = "CREDIT";
+      return terms;
+   }
+
+   getTransactionType(row) {
+      const controlTerms = this.getControlTerms();
+
+      if (!row || typeof row !== "object") {
+         return TRANSACTION_TYPE_UNKNOWN;
+      }
+
+      const trType = row["Payment type"];
+      const trStatus = row["Status"];
+      const trPaymentMethod = row["Payment method"];
+      const trDirection = row["Direction"];
+      const trId = row["Transaction Id"];
+      const payoutId = row["Payout ID"] ? row["Payout ID"].trim() : "";
+
+      if (!trId || trId.trim() === "") {
+         Banana.console.debug("Skipping row with missing Transaction Id.");
+         return TRANSACTION_TYPE_IGNORED_MISSING_ID;
+      }
+
+      if (this.isCanceledOrFailed(trStatus, controlTerms)) {
+         Banana.console.debug("Skipping canceled/failed transaction: " + trId);
+         return TRANSACTION_TYPE_IGNORED_CANCELED_OR_FAILED;
+      }
+
+      if (trType !== controlTerms.paymentTypeTransaction
+         || trStatus !== controlTerms.paymentStatusSuccessful
+         || trDirection !== controlTerms.directionCredit) {
+         Banana.console.debug("Transaction type not recognised: " + trId);
+         return TRANSACTION_TYPE_UNKNOWN;
+      }
+
+      if (trPaymentMethod === controlTerms.paymentMethodPos
+         || trPaymentMethod === controlTerms.paymentMethodEcom) {
+         if (!payoutId) {
+            // Not yet paid out to the bank: it will be imported with a later export.
+            Banana.console.debug("Skipping payment not yet paid out: " + trId);
+            return TRANSACTION_TYPE_IGNORED_PENDING_PAYOUT;
+         }
+         return TRANSACTION_TYPE_PAYOUT;
+      }
+
+      if (trPaymentMethod === controlTerms.paymentMethodCash) {
+         return TRANSACTION_TYPE_CASH_PAYMENT;
+      }
+
+      Banana.console.debug("Transaction type not recognised: " + trId);
+      return TRANSACTION_TYPE_UNKNOWN;
+   }
+
+   mapTransactionsToImport(processedDataCustom, accoutingType) {
+      let transactionsMapped = [];
+
+      for (const operationId in processedDataCustom) {
+         const operation = processedDataCustom[operationId];
+         if (!operation || !Array.isArray(operation.transactions)) {
+            continue;
+         }
+
+         for (const row of operation.transactions) {
+            switch (row.c_transactionType) {
+               case TRANSACTION_TYPE_PAYOUT:
+                  this.mapBankPayoutTransactions(accoutingType, this.buildPayoutRow(row), transactionsMapped);
+                  break;
+               case TRANSACTION_TYPE_CASH_PAYMENT:
+                  this.mapCashPaymentTransactions(accoutingType, row, transactionsMapped);
+                  break;
+               default:
+                  break;
+            }
+         }
+      }
+
+      return transactionsMapped;
+   }
+
+   /**
+    * The payment row is also the payout row: the paid out amount is computed
+    * as Amount - Fee, the payout date is not available.
+    */
+   buildPayoutRow(row) {
+      const amount = row["Amount incl. VAT"] || "0";
+      const fee = row["Fee"] || "0";
+      return Object.assign({}, row, {
+         "Payout": Banana.SDecimal.subtract(amount, fee),
+         "Payout date": ""
+      });
+   }
+}
+
 /**
  * SumUp Format 1
  * Format example:
