@@ -1,7 +1,9 @@
 # Changelog
 
-## 2026-10-06
+## 2026-12-15
+* [RELEASE STABLE] promoted the beta version of 2026-10-06 to stable release
 
+## 2026-10-06
 * [RELEASE BETA] 
 
 * [Enhancement] New look for the Invoice/Estimate and Settings dialog.
