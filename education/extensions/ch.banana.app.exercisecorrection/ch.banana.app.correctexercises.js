@@ -112,7 +112,7 @@ var CorrectDoc = class CorrectDoc {
 
     }
 
-    // this.teacherDoc = teacherfile;
+    this.teacherDoc = teacherfile;
     teachertransactions = teacherfile.table('Transactions');
 
     let vatcodeflag = false;
@@ -159,9 +159,9 @@ var CorrectDoc = class CorrectDoc {
     const ds = Number(datescore);
     const as = multicurrencyflag ? 0 : Number(amountscore);
     const vs = vatcodeflag ? Number(vatcodescore) : 0;
-    const amcs = Number(amountcurrencyscore);
-    const ers = Number(exchangeratescore);
-    const ecs = Number(exchangecurrencyscore);
+    const amcs = multicurrencyflag ? Number(amountcurrencyscore) : 0;
+    const ers = multicurrencyflag ? Number(exchangeratescore) : 0;
+    const ecs = multicurrencyflag ? Number(exchangecurrencyscore) : 0;
 
     // Somma base
     fullscore = d + c;
@@ -420,7 +420,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
 
   checkDate(s, t, paramcorrections, score, scoreinfo) {
     if (s.date !== t.date) {
-      if (paramcorrections.datescore !== '0') {
+      if (Number(paramcorrections.datescore) !== 0) {
         score = score - Number(paramcorrections.datescore);
         scoreinfo.push("Date");
       }
@@ -433,7 +433,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
     if (!bothAccountsCorrect) return { score };
 
     if (s.amountcurrency !== t.amountcurrency) {
-      if (paramcorrections.amountcurrencyscore !== '0') {
+      if (Number(paramcorrections.amountcurrencyscore) !== 0) {
         score = score - Number(paramcorrections.amountcurrencyscore);
         scoreinfo.push("Amount Currency");
       }
@@ -444,7 +444,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
 
   checkExchangeCurrency(s, t, paramcorrections, score, scoreinfo) {
     if (s.exchangecurrency !== t.exchangecurrency) {
-      if (paramcorrections.exchangecurrencyscore !== '0') {
+      if (Number(paramcorrections.exchangecurrencyscore) !== 0) {
         score = score - Number(paramcorrections.exchangecurrencyscore);
         scoreinfo.push("Exchange Currency");
       }
@@ -454,7 +454,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
 
   checkExchangeRate(s, t, paramcorrections, score, scoreinfo) {
     if (s.exchangerate !== t.exchangerate) {
-      if (paramcorrections.exchangeratescore !== '0') {
+      if (Number(paramcorrections.exchangeratescore) !== 0) {
         score = score - Number(paramcorrections.exchangeratescore);
         scoreinfo.push("Exchange Rate");
       }
@@ -467,7 +467,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
     if (!bothAccountsCorrect) return { score };
 
     if (s.amount !== t.amount) {
-      if (paramcorrections.amountscore !== '0') {
+      if (Number(paramcorrections.amountscore) !== 0) {
         score = score - Number(paramcorrections.amountscore);
         scoreinfo.push("Amount");
       }
@@ -478,7 +478,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
 
   checkVatCode(s, t, paramcorrections, score, scoreinfo) {
     if (s.vatcode !== t.vatcode) {
-      if (paramcorrections.vatcodescore !== '0') {
+      if (Number(paramcorrections.vatcodescore) !== 0) {
         score = score - Number(paramcorrections.vatcodescore);
         scoreinfo.push("VAT Code");
       }
@@ -675,6 +675,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
       if (!matchedStudents.has(sIndex)) {
         studenttransactionsArray[sIndex].automaticscore = 0;
         studenttransactionsArray[sIndex].scoreinfo = "Extra or unmatched transaction from student";
+        studenttransactionsArray[sIndex].unmatched = true;
       }
     }
 
@@ -696,7 +697,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
       if (!wasMatched && !hasMatch) {
         const newEntry = {
           auto: "automaticcorrection",
-          position: this.getNextPositionForDoc(t.doc),
+          missing: true,
           date: t.date,
           doc: t.doc,
           description: t.description,
@@ -749,6 +750,9 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
     let rows = [];
 
     for (let i = 0; i < studenttransactionsArray.length; i++) {
+      // missing transactions are added at the end, never written over a student row
+      if (studenttransactionsArray[i].missing) continue;
+
       // modify row to add the score and the maxscore to the transactions
       row = {};
       row.operation = {};
@@ -760,7 +764,7 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
 
       // row style
       row.style = {};
-      if (studenttransactionsArray[i].automaticscore === fullscore) {
+      if (studenttransactionsArray[i].automaticscore === fullscore && !studenttransactionsArray[i].unmatched) {
         // green
         row.style = { "background-color": "#afffaf" };
         row.fields["TCorrectionsNotes"] = "";
@@ -842,7 +846,9 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
       row.operation = {};
       row.operation.name = 'add';
       row.style = { "fontSize": 0, "bold": true };
-      row.operation.sequence = (studenttransactionsArray[i].position - 1).toString() + '.0';
+      if (!studenttransactionsArray[i].missing) {
+        row.operation.sequence = (studenttransactionsArray[i].position - 1).toString() + '.0';
+      }
       row.fields = {};
       row.fields["TAuto"] = "automaticcorrection";
       rows.push(row);
@@ -852,11 +858,16 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
       row.operation = {};
       row.operation.name = 'add';
       row.style = { "fontSize": 0, "bold": true };
-      row.operation.sequence = (studenttransactionsArray[i].position - 1).toString() + '.0';
+      if (!studenttransactionsArray[i].missing) {
+        row.operation.sequence = (studenttransactionsArray[i].position - 1).toString() + '.0';
+      }
       row.fields = {};
       row.fields["TAuto"] = "automaticcorrection";
       row.fields["Doc"] = studenttransactionsArray[i].doc;
       row.fields["Description"] = "# " + studenttransactionsArray[i].doc;
+      if (studenttransactionsArray[i].missing) {
+        row.fields["TCorrectionsNotes"] = studenttransactionsArray[i].scoreinfo;
+      }
       rows.push(row);
 
       for (let k = 0; k < teachertransactionsArray.length; k++) {
@@ -876,7 +887,9 @@ buildPriority (Gestione delle priorità nell'associazione - match delle registra
           row.operation = {};
           row.operation.name = 'add';
           row.style = { "fontSize": 0, "bold": true };
-          row.operation.sequence = (studenttransactionsArray[i].position).toString() + '.0';
+          if (!studenttransactionsArray[i].missing) {
+            row.operation.sequence = (studenttransactionsArray[i].position).toString() + '.0';
+          }
 
           //row fields
           row.fields = {};

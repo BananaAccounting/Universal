@@ -81,6 +81,9 @@ var CreateDoc = class CreateDoc {
     } else {
       filetype = Banana.Ui.getItem(texts.preparefile, texts.choosefile, [texts.teacher, texts.student]);
     }
+    // The user pressed cancel
+    if (!filetype) return;
+
     if (filetype === texts.teacher) {
 
       for (let i = 0; i < this.banDoc.table('Transactions').rowCount; i++) {

@@ -76,7 +76,15 @@ var PrintSettings = class PrintSettings {
 
     verifyparam(userParam) {
 
-        if (typeof userParam.score === undefined) {
+        // Accept the comma as decimal separator
+        for (const key of ['datescore', 'debitaccountscore', 'creditaccountscore', 'amountscore',
+            'vatcodescore', 'amountcurrencyscore', 'exchangecurrencyscore', 'exchangeratescore']) {
+            if (typeof userParam[key] === 'string') {
+                userParam[key] = userParam[key].trim().replace(',', '.');
+            }
+        }
+
+        if (typeof userParam.score === "undefined") {
             userParam.score = true;
         }
         if (!userParam.datescore) {
@@ -98,8 +106,8 @@ var PrintSettings = class PrintSettings {
         if (!userParam.creditaccountscore.match(/^\d+(\.\d+)?$/)) {
             userParam.creditaccountscore = '1.0';
         }
-        if (typeof userParam.debitcreditaccountsscore === undefined) {
-            userParam.debitcreditaccountsscore = false;
+        if (typeof userParam.debitcreditaccountsscore === "undefined") {
+            userParam.debitcreditaccountsscore = true;
         }
         if (!userParam.amountscore) {
             userParam.amountscore = '1.0';
@@ -131,7 +139,7 @@ var PrintSettings = class PrintSettings {
         if (!userParam.exchangeratescore.match(/^\d+(\.\d+)?$/)) {
             userParam.exchangeratescore = '0.0';
         }
-        if (typeof userParam.amountonlyifaccountsok === undefined) {
+        if (typeof userParam.amountonlyifaccountsok === "undefined") {
             userParam.amountonlyifaccountsok = false;
         }
 
@@ -339,7 +347,7 @@ var PrintSettings = class PrintSettings {
             texts.debitaccountscore = "Punkte für korrektes Sollkonto";
             texts.creditaccountscore = "Punkte für korrektes Habenkonto";
             texts.amountscore = "Punkte für korrekten Betrag";
-            texts.debitcreditaccountsscore = "Falls Soll- oder Habenkonto nicht korrekt keine Punkte vergeben";
+            texts.debitcreditaccountsscore = "Soll- und Habenkonto getrennt bewerten?";
             texts.noscore = "Punktebewertung aktivieren";
             texts.changesettingsteacherfile = "Dieser Befehl kann nur in der Lehrerdatei verwendet werden.";
             texts.isnotteacherfile = "Die zu importierende Datei ist keine Lehrerdatei. Bitte wählen Sie für den Import in die Schülerdatei eine Lehrdatei aus.";
@@ -364,7 +372,7 @@ var PrintSettings = class PrintSettings {
             texts.adjustedscore = "Angepasste Punktzahl";
             texts.correctionsnotes = "Korrekturanmerkungen";
             texts.nototalscore = "Die Datei enthält keine Punkte.";
-            texts.amountonlyifaccountsok = "Der Strafbetrag wird nur dann erhoben, wenn Soll und Haben korrekt sind.";
+            texts.amountonlyifaccountsok = "Punkte für den Betrag nur abziehen, wenn Soll- und Habenkonto korrekt sind";
         }
         else if (lang === "fra") {
             texts.language = "Langue";

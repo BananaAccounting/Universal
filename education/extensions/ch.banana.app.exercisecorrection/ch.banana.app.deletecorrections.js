@@ -1,4 +1,4 @@
-// @id = ch.banana.app.correctexercises
+// @id = ch.banana.app.deletecorrections
 // @api = 1.0
 // @pubdate = 2025-10-07
 // @publisher = Banana.ch SA
