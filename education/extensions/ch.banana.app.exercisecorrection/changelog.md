@@ -4,6 +4,7 @@ All notable changes to the [Accounting Automatic Corrections](https://www.banana
 
 ## 2026-12-23:
 - Fixed: missing exercises no longer overwrite the student's first transaction; scores are now written even if the settings were never opened; Cancel in File Preparation no longer marks the file as a student file; teacher accounts are checked against the teacher's chart of accounts; currency points are ignored in files without multi-currency; criteria worth 0 points no longer generate notes (except accounts); extra student transactions are always shown in red; decimal comma accepted in scores; corrected German texts in the settings; unique ID for the "Delete the corrections" script.
+
 ## 2026-12-09
 - Updated transactions in the testcases.
 - Tests: ~2 minutes to run.
